@@ -81,6 +81,25 @@ td:first-child{font-weight:700;white-space:nowrap}
 .cols li{margin:6px 0}
 .src-list li{font-size:14px;margin:4px 0}
 .note{font-size:14px;color:var(--soft)}
+.tsum{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;margin-bottom:14px}
+.tsum div{display:flex;gap:8px;align-items:baseline}
+.tsum b{font-family:"Red Hat Display",sans-serif;font-size:34px;line-height:1}
+.tsum .od b{color:var(--rec)}.tsum .sn b{color:var(--con)}
+.tsum span{color:var(--soft);font-size:15px}
+.trk{display:grid;gap:10px}
+.trow{display:grid;grid-template-columns:200px minmax(0,1fr) 230px;gap:14px;align-items:start;border:1px solid var(--line);border-left:6px solid var(--c,var(--line));border-radius:8px;padding:12px 14px;background:var(--bg)}
+.trow h3{font-size:17px}
+.trow .kind{font-size:13px;color:var(--soft)}
+.slots{display:flex;flex-wrap:wrap;gap:8px 14px}
+.slots label{display:grid;gap:2px;font-size:13px;color:var(--soft)}
+input[type=date]{font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);min-height:40px}
+.due b{display:block;font-size:15px}
+.due .st{display:inline-block;font-size:13px;font-weight:700;color:#fff;background:var(--c,var(--soft));border-radius:4px;padding:1px 7px;margin-bottom:4px}
+.due small{display:block;font-size:13px;color:var(--soft);margin-top:2px}
+.s-over{--c:var(--rec)}.s-soon{--c:var(--con)}.s-plan{--c:var(--pub)}.s-done{--c:var(--no)}.s-none{--c:var(--soft)}
+.cdue{font-size:14px;font-weight:500;margin-top:6px;color:var(--c)}
+.tnote{font-size:14px;color:var(--soft);margin-top:12px;max-width:80ch}
+@media(max-width:900px){.trow{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}.ctl{position:static}.cards{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.tl div{grid-template-columns:minmax(0,1fr);gap:2px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0}.stack td::before{content:attr(data-l)"：";font-weight:700;color:var(--soft)}.stack td:first-child::before{content:none}}
 @media(prefers-reduced-motion:no-preference){.card{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
@@ -91,7 +110,7 @@ td:first-child{font-weight:700;white-space:nowrap}
 <h1>台灣慢性腎臟病患者疫苗：建議、公費與自費</h1>
 <p>健保不給付預防接種（全民健康保險法第 51 條），所以每支疫苗不是公費就是自費。CKD 病人能拿到的中央公費主要是流感、COVID-19（腎臟病即屬高風險慢性病人），以及 65 歲以上或移植者的肺炎鏈球菌；B 肝、RZV、RSV 多為自費，透析院所的 HBsAg 年度檢驗則納入健保透析品質獎勵指標。</p>
 <div class="meta">醫療人員臨床參考，資料截至 2026-12-07。醫學建議以 CDC/ACIP、KDIGO 為準，給付以衛福部疾管署與健保署公告為準。標示「待核對」者尚未對照原文。</div>
-<nav class="nav"><a href="#tool">個人化建議</a><a href="#funding">公費與健保一覽</a><a href="#transplant">移植前後時程</a><a href="#matrix">分層總表</a><a href="#uncertain">不確定之處</a><a href="#sources">參考資料</a></nav>
+<nav class="nav"><a href="#tool">個人化建議</a><a href="#track">注射日期追蹤</a><a href="#funding">公費與健保一覽</a><a href="#transplant">移植前後時程</a><a href="#matrix">分層總表</a><a href="#uncertain">不確定之處</a><a href="#sources">參考資料</a></nav>
 </div></header>
 
 <section class="band" id="tool"><div class="wrap tool">
@@ -142,13 +161,23 @@ td:first-child{font-weight:700;white-space:nowrap}
 </div>
 </div></section>
 
-<section class="band alt" id="funding"><div class="wrap">
+<section class="band alt" id="track"><div class="wrap">
+<h2>注射日期追蹤：下一劑何時到期</h2>
+<p class="lead">輸入已打過的日期，頁面依上方病人條件算出下一劑或下次檢驗的日期，並標出已到期與 30 天內到期的項目。只列出目前建議或視情況接種的疫苗。</p>
+<div class="tsum" id="tsum"></div>
+<div class="trk" id="trk"></div>
+<div class="btns"><button type="button" class="pri" id="ics">下載行事曆提醒（.ics）</button><button type="button" id="tclear">清除注射紀錄</button></div>
+<p class="tnote">日期只存在這台電腦的瀏覽器裡，不會上傳。換下一位病人前請按「清除注射紀錄」。行事曆檔只寫疫苗名稱與劑次，不含病人資料。間隔依 CDC 2025 成人時程、台灣 2026–27 COVID-19 計畫（高風險者距前劑 ≥180 天）與流感計畫（每年 10 月 1 日開打）；「30 天內到期」是本頁自訂的提醒範圍。</p>
+<div class="note" id="tmsg" aria-live="polite"></div>
+</div></section>
+
+<section class="band" id="funding"><div class="wrap">
 <h2>公費與健保一覽</h2>
 <p class="lead">健保不給付任何疫苗費用；公費由疾管署依年度計畫提供，需帶健保卡，高風險身分以就醫紀錄、重大傷病註記或醫師評估認定。透析病人具重大傷病身分。</p>
 <div class="scroll"><table class="stack" id="ft"></table></div>
 </div></section>
 
-<section class="band" id="transplant"><div class="wrap">
+<section class="band alt" id="transplant"><div class="wrap">
 <h2>移植前後時程：活性疫苗至少提前 4 週</h2>
 <div class="tl">
 <div style="--c:var(--band)"><b>進入移植評估</b><span>驗麻疹、水痘（VZV）、HBsAg／anti-HBs／anti-HBc；補齊所有不活化疫苗。移植後即符合肺炎鏈球菌 19–64 歲公費（器官移植者）。</span></div>
@@ -160,13 +189,13 @@ td:first-child{font-weight:700;white-space:nowrap}
 </div>
 </div></section>
 
-<section class="band alt" id="matrix"><div class="wrap">
+<section class="band" id="matrix"><div class="wrap">
 <h2>分層總表（醫學建議）</h2>
 <p class="note">依 CDC/ACIP 2025 與 KDIGO 整理；台灣給付見上方一覽。</p>
 <div class="scroll"><table class="stack" id="mt"></table></div>
 </div></section>
 
-<section class="band" id="uncertain"><div class="wrap cols">
+<section class="band alt" id="uncertain"><div class="wrap cols">
 <div>
 <h2>指引現況</h2>
 <ul>
@@ -188,7 +217,7 @@ td:first-child{font-weight:700;white-space:nowrap}
 </div>
 </div></section>
 
-<section class="band alt" id="sources"><div class="wrap">
+<section class="band" id="sources"><div class="wrap">
 <h2>參考資料</h2>
 <ul class="src-list">
 <li>衛生福利部. <a href="https://health.tainan.gov.tw/warehouse/462FECE7-F544-4B90-9799-DC3EB3631D9C/F_1788062819315e.pdf">115 年度流感疫苗接種計畫</a>（2026 年 7 月）</li>
@@ -322,6 +351,7 @@ function render(){
   const p=read();
   $("txm-wrap").hidden=p.stage!=="txrecip";
   last=build(p);
+  renderTrack(p,last);
   const rec=last.filter(o=>o.lv==="rec");
   const pub=rec.filter(o=>o.f==="pub").length;
   $("sum").innerHTML=`<div class="r"><b>${rec.length}</b><span>項建議接種</span></div><div class="p"><b>${pub}</b><span>項可用公費</span></div><div><span>其餘 ${rec.length-pub} 項需自費或看縣市補助</span></div>`;
@@ -329,8 +359,118 @@ function render(){
   $("who").textContent=`${p.age} 歲・${stageName[p.stage]}${p.stage==="txrecip"?`（術後 ${p.txm} 個月）`:""}・${rf}`;
   $("cards").innerHTML=last.map(o=>`<article class="card ${o.lv}"><header><h3>${o.n}</h3><div class="tags"><span class="tag">${L[o.lv]}</span><span class="fund f-${o.f}">${FL[o.f]}</span></div></header>`+
     `<div class="when">${o.when}</div>`+(o.pts.length?`<ul>${o.pts.map(x=>`<li>${x}</li>`).join("")}</ul>`:"")+
+    (o.due?`<div class="cdue ${o.due.cls}">${o.due.txt}</div>`:"")+
     `<div class="pay">${o.pay}</div><div class="src">出處：${o.src}</div></article>`).join("");
 }
+
+/* ---------- 注射日期追蹤 ---------- */
+const TK="ckdvax-track";
+let T={};try{T=JSON.parse(localStorage.getItem(TK)||"{}")||{};}catch(e){T={};}
+const saveT=()=>{try{localStorage.setItem(TK,JSON.stringify(T));}catch(e){}};
+const pd=s=>{if(!s)return null;const[y,m,d]=s.split("-").map(Number);return y&&m&&d?new Date(y,m-1,d):null;};
+const fmt=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const addM=(d,n)=>{const r=new Date(d.getFullYear(),d.getMonth()+n,1);r.setDate(Math.min(d.getDate(),new Date(r.getFullYear(),r.getMonth()+1,0).getDate()));return r;};
+const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());};
+const maxD=(a,b)=>a>b?a:b;
+
+/* 系列疫苗：offs = 距第 1 劑月數，mins = 距前一劑最少天數；after(last) 回傳完成後的下一步 */
+function series(ds,names,offs,mins,after){
+  const d=ds.map(pd);
+  if(!d[0])return{st:"none",what:names[0],txt:"尚無紀錄"};
+  let i=1;while(i<names.length&&d[i])i++;
+  if(i<names.length){const due=maxD(addM(d[0],offs[i]),addD(d[i-1],mins[i]));return{st:"due",due,what:names[i]};}
+  return after?after(d[names.length-1],d):{st:"done",txt:"系列已完成"};
+}
+function oneShot(ds,name){return pd(ds[0])?{st:"done",txt:"已完成，不需追加"}:{st:"none",what:name,txt:"尚無紀錄"};}
+
+function trackItems(p,cards){
+  const lv={};cards.forEach(c=>lv[c.n]=c.lv);
+  const on=n=>lv[n]==="rec"||lv[n]==="con";
+  const tx=p.stage==="txrecip",cand=p.stage==="txcand",dia=p.stage==="dialysis"||cand,adv=p.stage==="ckd45",ic=tx||p.immuno;
+  const it=[];
+  if(on("B 型肝炎")&&p.hbv!=="resp"&&p.hbv!=="nonresp"){
+    const hi=dia||adv||ic;
+    const nm=hi?["第 1 劑","第 2 劑","第 3 劑","第 4 劑"]:["第 1 劑","第 2 劑","第 3 劑"];
+    it.push({id:"hbv",n:"B 型肝炎疫苗",card:"B 型肝炎",kind:hi?"高劑量 0、1、2、6 個月":"一般劑量 0、1、6 個月",slots:[...nm,"完成後 anti-HBs 檢驗日"],
+      calc:ds=>series(ds.slice(0,nm.length),nm,hi?[0,1,2,6]:[0,1,6],hi?[0,28,28,56]:[0,28,56],last=>{
+        if(pd(ds[nm.length]))return{st:"done",txt:"系列已完成並已驗抗體；anti-HBs <10 者再打一套"};
+        return{st:"due",due:addM(last,1),what:"驗 anti-HBs（完成後 1–2 個月）"};})});
+  }
+  if(dia)it.push({id:"lab",n:"透析 HBsAg／anti-HBs 檢驗",card:"B 型肝炎",kind:"每年至少 1 次（感管規範）",slots:["最近檢驗日"],
+    calc:ds=>{const d=pd(ds[0]);return d?{st:"due",due:addM(d,12),what:"年度檢驗"}:{st:"none",what:"年度檢驗",txt:"尚無紀錄"};}});
+  it.push({id:"flu",n:"流感疫苗",card:"流感",kind:"每季 1 劑，公費 10 月 1 日開打",slots:["最近一次接種日"],
+    calc:ds=>{const d=pd(ds[0]);if(!d)return{st:"none",what:"本季 1 劑",txt:"尚無紀錄"};
+      const season=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1;
+      return{st:"due",overLab:"本季尚未接種",due:new Date(season+1,9,1),what:`${season+1}–${String((season+2)%100).padStart(2,"0")} 季 1 劑`};}});
+  if(on("肺炎鏈球菌")){
+    const prior=p.pcv==="ppsv"||p.pcv==="pcv13"||p.pcv==="both";
+    const gap=p.pcv==="both"?60:12;
+    it.push({id:"pcv",n:"肺炎鏈球菌 PCV20／PCV21",card:"肺炎鏈球菌",kind:prior?`單劑，距前一劑 ≥${p.pcv==="both"?"5 年":"1 年"}`:"單劑即完成",
+      slots:prior?["前一劑（PPSV23／PCV13）日期","PCV20／PCV21 接種日"]:["PCV20／PCV21 接種日"],
+      calc:ds=>{if(prior){if(pd(ds[1]))return{st:"done",txt:"已完成，不需追加"};const d=pd(ds[0]);
+          return d?{st:"due",due:addM(d,gap),what:"PCV20 或 PCV21 1 劑"}:{st:"none",what:"PCV20 或 PCV21 1 劑",txt:"請先填前一劑日期以計算間隔"};}
+        return oneShot(ds,"PCV20 或 PCV21 1 劑");}});
+  }
+  it.push({id:"covid",n:"COVID-19 疫苗",card:"COVID-19",kind:"高風險者距前劑 ≥180 天可再 1 劑",slots:["最近一劑日期"],
+    calc:ds=>{const d=pd(ds[0]);return d?{st:"due",due:addD(d,180),what:"下一劑（≥180 天）"}:{st:"none",what:"本季 1 劑",txt:"尚無紀錄"};}});
+  if(on("RSV"))it.push({id:"rsv",n:"RSV 疫苗",card:"RSV",kind:"單劑，不需每年追加",slots:["接種日"],calc:ds=>oneShot(ds,"1 劑")});
+  if(on("帶狀疱疹 RZV")){const m=ic?1:2;
+    it.push({id:"rzv",n:"帶狀疱疹 RZV",card:"帶狀疱疹 RZV",kind:ic?"2 劑，相隔 1–2 個月（免疫不全）":"2 劑，相隔 2–6 個月",slots:["第 1 劑","第 2 劑"],
+      calc:ds=>series(ds,["第 1 劑","第 2 劑"],[0,m],[0,28])});}
+  it.push({id:"td",n:"Tdap／Td",card:"Tdap／Td",kind:"每 10 年 1 劑",slots:["最近一劑日期"],
+    calc:ds=>{const d=pd(ds[0]);return d?{st:"due",due:addM(d,120),what:"Td 或 Tdap 追加"}:{st:"none",what:"Tdap 1 劑",txt:"尚無紀錄"};}});
+  if(on("HPV"))it.push({id:"hpv",n:"HPV",card:"HPV",kind:"3 劑：0、1–2、6 個月",slots:["第 1 劑","第 2 劑","第 3 劑"],
+    calc:ds=>series(ds,["第 1 劑","第 2 劑","第 3 劑"],[0,1,6],[0,28,84])});
+  if(on("MMR、水痘（活性）")){
+    const k=cand?"2 劑相隔 ≥4 週；移植前 ≥4 週完成":"2 劑相隔 ≥4 週";
+    it.push({id:"mmr",n:"MMR",card:"MMR、水痘（活性）",kind:k,slots:["第 1 劑","第 2 劑"],calc:ds=>series(ds,["第 1 劑","第 2 劑"],[0,0],[0,28])});
+    it.push({id:"var",n:"水痘",card:"MMR、水痘（活性）",kind:k,slots:["第 1 劑","第 2 劑"],calc:ds=>series(ds,["第 1 劑","第 2 劑"],[0,0],[0,28])});
+  }
+  if(p.compl)it.push({id:"men",n:"MenACWY",card:"腦膜炎雙球菌",kind:"2 劑相隔 ≥8 週，之後每 5 年追加；MenB 依廠牌另計",slots:["第 1 劑","第 2 劑","最近追加"],
+    calc:ds=>{const b=pd(ds[2]);if(b)return{st:"due",due:addM(b,60),what:"每 5 年追加"};
+      return series(ds.slice(0,2),["第 1 劑","第 2 劑"],[0,0],[0,56],last=>({st:"due",due:addM(last,60),what:"每 5 年追加"}));}});
+  return it;
+}
+
+function status(r){
+  if(r.st==="done")return{cls:"s-done",lab:"已完成",line:r.txt};
+  if(r.st==="none")return{cls:"s-none",lab:"尚無紀錄",line:`建議：${r.what}`,sub:r.txt==="尚無紀錄"?"":r.txt};
+  const n=Math.round((r.due-today())/864e5);
+  const cls=n<=0?"s-over":n<=30?"s-soon":"s-plan";
+  const lab=n<=0&&r.overLab?r.overLab:n<0?`已到期 ${-n} 天`:n===0?"今天到期":n<=30?`${n} 天後到期`:"已排程";
+  return{cls,lab,line:`${r.what}：${fmt(r.due)}`,sub:n>30?`還有 ${n} 天`:""};
+}
+
+let tracked=[];
+function renderTrack(p,cards){
+  tracked=trackItems(p,cards).map(o=>{const ds=(T[o.id]||[]).slice(0,o.slots.length);while(ds.length<o.slots.length)ds.push("");const r=o.calc(ds);return{...o,ds,r,s:status(r)};});
+  const over=tracked.filter(o=>o.s.cls==="s-over").length,soon=tracked.filter(o=>o.s.cls==="s-soon").length,none=tracked.filter(o=>o.s.cls==="s-none").length;
+  $("tsum").innerHTML=`<div class="od"><b>${over}</b><span>項已到期</span></div><div class="sn"><b>${soon}</b><span>項 30 天內到期</span></div><div><span>${none} 項尚無紀錄</span></div>`;
+  $("trk").innerHTML=tracked.map(o=>`<div class="trow ${o.s.cls}"><div><h3>${o.n}</h3><div class="kind">${o.kind}</div></div>`+
+    `<div class="slots">${o.slots.map((s,i)=>`<label>${s}<input type="date" data-id="${o.id}" data-i="${i}" value="${o.ds[i]}"></label>`).join("")}</div>`+
+    `<div class="due"><span class="st">${o.s.lab}</span><b>${o.s.line}</b>${o.s.sub?`<small>${o.s.sub}</small>`:""}</div></div>`).join("");
+  /* 把最急的到期日帶回上方卡片 */
+  const rank={"s-over":0,"s-soon":1,"s-plan":2,"s-done":3,"s-none":4};
+  cards.forEach(c=>{const t=tracked.filter(o=>o.card===c.n&&o.s.cls!=="s-none").sort((a,b)=>rank[a.s.cls]-rank[b.s.cls])[0];
+    c.due=t?{cls:t.s.cls,txt:`${t.s.lab}・${t.s.line}`}:null;});
+}
+
+$("trk").addEventListener("change",e=>{const el=e.target;if(!el.dataset.id)return;
+  const a=T[el.dataset.id]||(T[el.dataset.id]=[]);a[+el.dataset.i]=el.value;saveT();
+  const id=el.dataset.id,i=el.dataset.i;render();
+  const back=document.querySelector(`#trk input[data-id="${id}"][data-i="${i}"]`);if(back)back.focus();});
+$("tclear").addEventListener("click",()=>{T={};try{localStorage.removeItem(TK);}catch(e){}render();$("tmsg").textContent="已清除注射紀錄";});
+$("ics").addEventListener("click",()=>{
+  const ev=tracked.filter(o=>o.r.st==="due");
+  if(!ev.length){$("tmsg").textContent="目前沒有可排入行事曆的到期日，請先輸入接種日期";return;}
+  const d8=d=>fmt(d).replace(/-/g,""),now=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//CKD vaccine tracker//ZH-TW","CALSCALE:GREGORIAN"];
+  ev.forEach((o,k)=>{const d=o.r.due<today()?today():o.r.due;lines.push("BEGIN:VEVENT",`UID:ckdvax-${o.id}-${d8(d)}-${k}@local`,`DTSTAMP:${now}`,`DTSTART;VALUE=DATE:${d8(d)}`,`DTEND;VALUE=DATE:${d8(addD(d,1))}`,
+    `SUMMARY:疫苗到期：${o.n} ${o.r.what}`,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:疫苗到期提醒","TRIGGER:-P7D","END:VALARM","END:VEVENT");});
+  lines.push("END:VCALENDAR");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\r\n")],{type:"text/calendar"}));a.download="ckd-vaccine-reminders.ics";a.click();
+  $("tmsg").textContent=`已下載 ${ev.length} 個提醒（到期前 7 天通知）`;});
 
 const F=[
 ["疫苗","中央公費（CKD 相關對象）","CKD 病人如何符合","健保","自費／其他"],
@@ -364,7 +504,7 @@ $("f").addEventListener("submit",e=>e.preventDefault());
 $("reset").addEventListener("click",()=>{load(def);render();try{localStorage.removeItem("ckdvax2");}catch(e){}});
 $("copy").addEventListener("click",async()=>{
   const strip=s=>s.replace(/<[^>]+>/g,"");
-  const txt=$("who").textContent+"\n"+last.map(o=>`【${o.n}】${L[o.lv]}／${FL[o.f]}：${strip(o.when)}`+(o.pts.length?"\n  - "+o.pts.map(strip).join("\n  - "):"")+"\n  給付："+strip(o.pay)).join("\n");
+  const txt=$("who").textContent+"\n"+last.map(o=>`【${o.n}】${L[o.lv]}／${FL[o.f]}：${strip(o.when)}`+(o.pts.length?"\n  - "+o.pts.map(strip).join("\n  - "):"")+(o.due?"\n  追蹤："+o.due.txt:"")+"\n  給付："+strip(o.pay)).join("\n");
   try{await navigator.clipboard.writeText(txt);$("copied").textContent="已複製";}catch(e){$("copied").textContent="此瀏覽器不允許複製";}
 });
 render();
