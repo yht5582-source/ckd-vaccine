@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CKD 疫苗建議查詢</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a clinical reference for Taiwanese nephrology clinics and dialysis units
+   IDEA a vaccination order sheet with a payer column: what to give, when, and who pays
+   PICTURE the live order sheet, one card per vaccine, strength on the left edge, payer badge on top
+   COLOUR oxford blue band, white panels, magenta for "give now", green-free payer badges: blue = public, grey = self-pay
+   TYPE Red Hat Display 700 + Noto Sans TC
+   LAYOUT laptop: controls left 300px, order sheet right; phone: title, summary, controls, sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e8ecf6);--soft:light-dark(#4a5678,#a7b0c8);--band:#0b1f4b;--panel:light-dark(#f3f5fa,#0f1a3a);--line:light-dark(#d5dbe8,#24315a);--rec:#e0115f;--con:light-dark(#b86e00,#f0a73a);--no:light-dark(#8a93a8,#6d7896);--av:light-dark(#3b3f4a,#c9cdd6);--pub:light-dark(#1d4ed8,#7aa2ff);--self:light-dark(#5b6478,#b3bbcd)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display","Noto Sans TC",sans-serif;line-height:1.15;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(30px,4.2vw,46px);text-wrap:balance}
+h2{font-size:26px;margin-bottom:12px}
+h3{font-size:18px}
+a{color:inherit}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:#fff}
+.top p{max-width:72ch;margin:12px 0 0;color:#d6dcf0}
+.meta{font-size:14px;color:#aab4d6;margin-top:10px}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:18px;font-size:15px}
+.nav a{color:#fff;text-decoration:none;border-bottom:1px solid #5b6c9e}
+.tool{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start}
+.ctl{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;position:sticky;top:12px}
+.ctl label,.ctl .lab{display:block;font-weight:500;font-size:15px;margin:14px 0 6px}
+.ctl label:first-child{margin-top:0}
+select,input[type=number]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);min-height:44px}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:36px;cursor:pointer}
+.ctl .chk{margin:0;font-weight:400}
+.chk input{width:20px;height:20px;accent-color:var(--rec);flex:none}
+:focus-visible{outline:3px solid var(--rec);outline-offset:2px}
+.btns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.pri{background:var(--rec);border-color:var(--rec);color:#fff}
+.sum{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;margin-bottom:10px}
+.sum div{display:flex;gap:8px;align-items:baseline}
+.sum b{font-family:"Red Hat Display",sans-serif;font-size:34px;line-height:1}
+.sum .r b{color:var(--rec)}.sum .p b{color:var(--pub)}
+.sum span{color:var(--soft);font-size:15px}
+.who{font-size:15px;color:var(--soft);margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{border:1px solid var(--line);border-left:6px solid var(--c);border-radius:8px;padding:14px 16px;background:var(--bg)}
+.card header{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:700;color:var(--c);white-space:nowrap}
+.fund{font-size:13px;font-weight:700;white-space:nowrap;border-radius:4px;padding:1px 7px;color:#fff;background:var(--f)}
+.f-pub{--f:var(--pub)}.f-self{--f:var(--self)}.f-part{--f:var(--con)}
+.pay{font-size:14px;margin:8px 0 0;padding:8px 10px;border-radius:6px;background:var(--panel)}
+.when{font-weight:500;margin:6px 0 4px}
+.card ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+.card li{margin:2px 0}
+.src{font-size:13px;color:var(--soft);margin-top:6px}
+.unv{display:inline-block;font-size:12px;border:1px solid var(--con);color:var(--con);border-radius:4px;padding:0 5px;margin-left:4px;white-space:nowrap}
+.rec{--c:var(--rec)}.con{--c:var(--con)}.no{--c:var(--no)}.av{--c:var(--av)}
+.alt{background:var(--panel)}
+.lead{max-width:75ch;margin:0 0 16px}
+.tl{display:grid;border-left:3px solid var(--band);margin-left:8px}
+:root[data-theme=dark] .tl{border-color:#5b6c9e}
+.tl div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:10px 0 10px 18px;position:relative}
+.tl div::before{content:"";position:absolute;left:-9px;top:16px;width:15px;height:15px;border-radius:50%;background:var(--c,var(--band));border:3px solid var(--bg)}
+.tl b{white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--bg)}
+th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{font-weight:700;background:var(--panel)}
+td:first-child{font-weight:700;white-space:nowrap}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.cols ul{padding-left:18px;margin:0}
+.cols li{margin:6px 0}
+.src-list li{font-size:14px;margin:4px 0}
+.note{font-size:14px;color:var(--soft)}
+@media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}.ctl{position:static}.cards{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tl div{grid-template-columns:minmax(0,1fr);gap:2px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0}.stack td::before{content:attr(data-l)"：";font-weight:700;color:var(--soft)}.stack td:first-child::before{content:none}}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>台灣慢性腎臟病患者疫苗：建議、公費與自費</h1>
+<p>健保不給付預防接種（全民健康保險法第 51 條），所以每支疫苗不是公費就是自費。CKD 病人能拿到的中央公費主要是流感、COVID-19（腎臟病即屬高風險慢性病人），以及 65 歲以上或移植者的肺炎鏈球菌；B 肝、RZV、RSV 多為自費，透析院所的 HBsAg 年度檢驗則納入健保透析品質獎勵指標。</p>
+<div class="meta">醫療人員臨床參考，資料截至 2026-12-07。醫學建議以 CDC/ACIP、KDIGO 為準，給付以衛福部疾管署與健保署公告為準。標示「待核對」者尚未對照原文。</div>
+<nav class="nav"><a href="#tool">個人化建議</a><a href="#funding">公費與健保一覽</a><a href="#transplant">移植前後時程</a><a href="#matrix">分層總表</a><a href="#uncertain">不確定之處</a><a href="#sources">參考資料</a></nav>
+</div></header>
+
+<section class="band" id="tool"><div class="wrap tool">
+<form class="ctl" id="f" autocomplete="off">
+<label for="stage">CKD 階段</label>
+<select id="stage">
+<option value="ckd13">CKD 1–3（未透析）</option>
+<option value="ckd45">CKD 4–5（未透析）</option>
+<option value="dialysis" selected>透析（血液／腹膜）</option>
+<option value="txcand">腎移植候選人（透析中）</option>
+<option value="txrecip">腎移植後</option>
+</select>
+<label for="age">年齡（歲）</label>
+<input id="age" type="number" min="19" max="100" value="62" inputmode="numeric">
+<div id="txm-wrap" hidden>
+<label for="txm">移植後月數</label>
+<input id="txm" type="number" min="0" max="600" value="8" inputmode="numeric">
+</div>
+<span class="lab">身分與風險因子</span>
+<label class="chk"><input type="checkbox" id="indig">原住民</label>
+<label class="chk"><input type="checkbox" id="dm" checked>糖尿病</label>
+<label class="chk"><input type="checkbox" id="nephrotic">腎病症候群</label>
+<label class="chk"><input type="checkbox" id="immuno">正在用免疫抑制治療（腎絲球疾病等）</label>
+<label class="chk"><input type="checkbox" id="compl">使用補體抑制劑（eculizumab 等）</label>
+<label for="pcv">肺炎鏈球菌疫苗接種史</label>
+<select id="pcv">
+<option value="none">從未接種</option>
+<option value="ppsv">只打過 PPSV23</option>
+<option value="pcv13">只打過 PCV13（或 PCV15）</option>
+<option value="both">PCV13 與 PPSV23 都打過</option>
+<option value="done">已打過 PCV20 或 PCV21</option>
+</select>
+<label for="hbv">B 肝免疫狀態</label>
+<select id="hbv">
+<option value="unk">未知／未檢驗</option>
+<option value="non" selected>anti-HBs &lt;10，未接種</option>
+<option value="resp">已接種，anti-HBs ≥10</option>
+<option value="nonresp">已完成兩套仍無反應</option>
+</select>
+<div class="btns"><button type="button" class="pri" id="copy">複製醫囑清單</button><button type="button" id="reset">重設範例</button></div>
+<div class="note" id="copied" aria-live="polite"></div>
+</form>
+<div>
+<div class="sum" id="sum"></div>
+<div class="who" id="who"></div>
+<div class="cards" id="cards"></div>
+<p class="note">範例病人：62 歲、糖尿病、血液透析。修改左側條件即更新；縣市補助以各縣市衛生局公告為準。</p>
+</div>
+</div></section>
+
+<section class="band alt" id="funding"><div class="wrap">
+<h2>公費與健保一覽</h2>
+<p class="lead">健保不給付任何疫苗費用；公費由疾管署依年度計畫提供，需帶健保卡，高風險身分以就醫紀錄、重大傷病註記或醫師評估認定。透析病人具重大傷病身分。</p>
+<div class="scroll"><table class="stack" id="ft"></table></div>
+</div></section>
+
+<section class="band" id="transplant"><div class="wrap">
+<h2>移植前後時程：活性疫苗至少提前 4 週</h2>
+<div class="tl">
+<div style="--c:var(--band)"><b>進入移植評估</b><span>驗麻疹、水痘（VZV）、HBsAg／anti-HBs／anti-HBc；補齊所有不活化疫苗。移植後即符合肺炎鏈球菌 19–64 歲公費（器官移植者）。</span></div>
+<div style="--c:var(--rec)"><b>移植前 ≥4 週</b><span>血清陰性者完成 MMR、水痘各 2 劑（自費；KDIGO 2020、AST 2019）<span class="unv">待核對</span>。活性疫苗後 4 週內不宜移植。</span></div>
+<div style="--c:var(--rec)"><b>移植前 ≥2 週</b><span>不活化疫苗最好在此之前完成，以確保免疫反應（一般原則）。</span></div>
+<div style="--c:var(--con)"><b>移植後約 1 個月</b><span>可接種公費不活化流感疫苗<span class="unv">時間點待核對</span>。</span></div>
+<div style="--c:var(--con)"><b>移植後 3–6 個月</b><span>恢復其他不活化疫苗（KDIGO 2009、AST 2019）<span class="unv">待核對</span>。</span></div>
+<div style="--c:var(--av)"><b>移植後任何時間</b><span>活性疫苗禁用。家人與同住者應完成流感、COVID-19、MMR、水痘疫苗。</span></div>
+</div>
+</div></section>
+
+<section class="band alt" id="matrix"><div class="wrap">
+<h2>分層總表（醫學建議）</h2>
+<p class="note">依 CDC/ACIP 2025 與 KDIGO 整理；台灣給付見上方一覽。</p>
+<div class="scroll"><table class="stack" id="mt"></table></div>
+</div></section>
+
+<section class="band" id="uncertain"><div class="wrap cols">
+<div>
+<h2>指引現況</h2>
+<ul>
+<li><b>美國政策仍在變動。</b>2026 年 3 月 16 日美國聯邦地院暫停 2025 年 6 月 11 日之後的 ACIP 投票，成人時程大致回到 2025 年 1 月版本，保留 2025 年 4 月 RSV 與 5 月 COVID-19 的變更。</li>
+<li><b>KDIGO 2024 CKD 指引沒有疫苗章節</b>，仍沿用 KDIGO 2012；移植參考 KDIGO 2020、KDIGO 2009 與 AST 2019。</li>
+<li><b>台灣</b>：疾管署建議血液透析、免疫不全、器官移植者若無 B 肝抗體應自費追加（2016）；《醫療機構血液透析感染管制措施》要求新收透析病人驗 HBsAg、anti-HBs、anti-HCV，之後至少每年複驗。</li>
+</ul>
+</div>
+<div>
+<h2>不確定之處</h2>
+<ul>
+<li>COVID-19 公費「高風險」是否與流感計畫同一份 ICD 清單（腎臟病 N00–N05、N18–N19），計畫附件尚未核對。</li>
+<li>19–64 歲透析病人可否由醫師認定為「後天免疫功能不全」而領肺炎鏈球菌公費，疾管署未明文。</li>
+<li>腦膜炎雙球菌疫苗對補體抑制劑使用者是否有公費或藥商提供，未查到。</li>
+<li>RSV、RZV 是否有其他縣市補助，只查到屏東等部分縣市。</li>
+<li>KDIGO 2009、2020 與 AST 2019 的條文字句尚未逐一核對原文。</li>
+<li>Heplisav-B 透析 4 劑方案在台灣的核准狀態未查到。</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band alt" id="sources"><div class="wrap">
+<h2>參考資料</h2>
+<ul class="src-list">
+<li>衛生福利部. <a href="https://health.tainan.gov.tw/warehouse/462FECE7-F544-4B90-9799-DC3EB3631D9C/F_1788062819315e.pdf">115 年度流感疫苗接種計畫</a>（2026 年 7 月）</li>
+<li>衛生福利部. <a href="https://mohw.gov.tw/cp-2704-88124-1.html">流感、新冠疫苗 10 月 1 日開打新聞稿</a>（2026）</li>
+<li>衛生福利部. <a href="https://www.nhi.gov.tw/ch/dl-101069-2e903d5a9cfe4904909aa0d2c5edcd1c-1.pdf">2026–2027 年 COVID-19 疫苗接種計畫函</a>（2026 年 7 月 30 日）</li>
+<li>衛生福利部. <a href="https://mohw.gov.tw/cp-2704-88084-1.html">COVID-19 疫苗公費對象新聞稿</a>（2026 年 9 月）</li>
+<li>衛生福利部疾病管制署. <a href="https://mohw.gov.tw/cp-7401-87276-1.html">公費肺炎鏈球菌疫苗（PCV20、PCV21）</a>（2026 年 7 月）</li>
+<li>衛生福利部疾病管制署. <a href="https://mohw.gov.tw/cp-2704-81666-1.html">19–64 歲高風險者肺炎鏈球菌公費定義</a>（2025 年 3 月）</li>
+<li>衛生福利部疾病管制署. <a href="https://mohw.gov.tw/cp-2704-18949-1.html">B 肝疫苗保護力與高風險者自費追加</a>（2016）</li>
+<li>感染管制及生物安全組. <a href="https://www.cdc.gov.tw/Uploads/files/201812/8c68a9b4-480a-4713-a21e-c8457b0778c5.pdf">醫療機構血液透析感染管制措施</a>（2018 年上傳）</li>
+<li>健保署. <a href="https://www.nhi.gov.tw/ch/dl-87084-c93f77802b1841bbb3ae50a854d72df5-1.pdf">慢性腎衰竭病人門診透析服務品質提升獎勵計畫</a>（2025 年 7 月）</li>
+<li><a href="https://dpt.cch.org.tw/upload/site_item/4607/6975/6.%20%E5%85%A8%E6%B0%91%E5%81%A5%E5%BA%B7%E4%BF%9D%E9%9A%AA%E6%B3%95%E4%B8%AD%E8%8B%B1%E6%96%87-%E7%AC%AC51%E6%A2%9D%E7%AC%AC7%E6%AC%BE.pdf">全民健康保險法第 51 條</a></li>
+<li>聯合報. <a href="https://udn.com/news/story/7266/8935427">公費 HPV 疫苗納入國中男生</a>（2025）</li>
+<li>中央社. <a href="https://cna.com.tw/news/aloc/202611090153.aspx">屏東擴大公費帶狀疱疹疫苗補助</a>（2026 年 11 月）</li>
+<li>CDC. <a href="https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-notes.html">Adult Immunization Schedule Notes, 2025</a>（2025 年 7 月）</li>
+<li>CDC. <a href="https://www.cdc.gov/mmwr/volumes/74/wr/mm7401a1.htm">MMWR 2025;74(1)：≥50 歲肺炎鏈球菌疫苗建議</a></li>
+<li>Congressional Research Service. <a href="https://www.everycrsreport.com/files/2026-07-29_IN12684_1061cac2b508fd58a15d9fa7f034fb346cd54f96.pdf">Changes to CDC Vaccine Recommendations in 2025 and 2026</a>（2026 年 7 月）</li>
+<li>Immunize.org. <a href="https://www.immunize.org/ask-experts/how-often-do-hemodialysis-patients-who-have-received-hepb-vaccination-have-to-be-tested-for-anti-hbs-and-hbsag">透析病人 anti-HBs 檢驗頻率</a>（2025 年 1 月）；<a href="https://www.immunize.org/ask-experts/what-are-the-2026-27-season-recommendations-for-covid-19-vaccination-from-the-major-medical-societies-and-how-do-they-compare-to-cdcs-recommendations-in-2025-26/">2026–27 COVID-19 醫學會建議</a>（2026 年 9 月）</li>
+<li>HCPLive. <a href="https://hcplive.com/view/fda-issues-crl-for-heplisav-b-in-adults-on-hemodialysis">FDA 對 Heplisav-B 透析 4 劑方案發出 CRL</a>（2024 年 5 月）</li>
+<li>KDIGO. <a href="https://kdigo.org/wp-content/uploads/2026/05/KDIGO-2024-CKD-Guideline-Summary-Recommendations-and-Practice-Points.pdf">2024 CKD Guideline Summary</a>；KDIGO 2012 CKD、2009 移植受者、2020 移植候選人指引（未開原文）</li>
+<li>Danziger-Isakov L, Kumar D; AST IDCOP. Clin Transplant 2019（未開原文）；Australian Immunisation Handbook. <a href="https://immunisationhandbook.health.gov.au/node/929">移植前後疫苗表</a></li>
+</ul>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const L={rec:"建議",con:"視情況",no:"目前不適用",av:"禁用"};
+const FL={pub:"公費",self:"自費",part:"部分補助"};
+const U='<span class="unv">待核對</span>';
+const stageName={ckd13:"CKD 1–3",ckd45:"CKD 4–5",dialysis:"透析",txcand:"移植候選人",txrecip:"移植後"};
+
+function pneumoPlan(h){
+  if(h==="none")return"PCV20 或 PCV21 單劑即完成";
+  if(h==="ppsv")return"距 PPSV23 ≥1 年後打 PCV20 或 PCV21 一劑";
+  if(h==="pcv13")return"≥1 年後打 PCV20 或 PCV21 一劑（透析者台灣公費間隔可縮短為 8 週）";
+  if(h==="both")return"最後一劑 ≥5 年後可再打 PCV20 或 PCV21 一劑";
+  return"已完成，不需再打";
+}
+
+function build(p){
+  const tx=p.stage==="txrecip",cand=p.stage==="txcand",dia=p.stage==="dialysis"||cand,adv=p.stage==="ckd45";
+  const ic=tx||p.immuno;
+  const out=[];
+  {
+    let lv="rec",when,pts=[];
+    if(p.hbv==="resp"){
+      when=dia?"每年驗 anti-HBs；<10 mIU/mL 時追加 1 劑":"已有保護性抗體";
+      lv=dia?"rec":"no";
+    }else if(p.hbv==="nonresp"){
+      lv="con";when="視為無反應者";pts.push(dia?"透析單位持續每年篩檢 HBsAg":"告知暴露風險，暴露後依程序處理");
+    }else{
+      if(dia||adv||ic){when=adv?"高劑量，最好在開始透析前完成":"高劑量或透析劑型";
+        pts.push("Engerix-B 40 µg（2 mL）0、1、2、6 個月，共 4 劑","完成後 1–2 個月驗 anti-HBs；無反應者再打一套");
+      }else if(tx){when="未免疫者可接種，反應差";}
+      else{when="一般劑量 3 劑（0、1、6 個月）";pts.push("KDIGO 2012：有進展風險的 CKD 接種並驗抗體");}
+      if(p.hbv==="unk")pts.unshift("先驗 HBsAg、anti-HBs、anti-HBc");
+      if(tx)lv="con";
+    }
+    out.push({n:"B 型肝炎",lv,when,pts,f:"self",pay:"自費。疾管署建議血液透析、免疫不全、器官移植者無抗體時自費追加。透析院所 HBsAg 每年檢驗為健保透析品質獎勵指標（檢驗率 ≥95%）。",src:"CDC 2025；KDIGO 2012；疾管署 2016；健保署 2025"});
+  }
+  {
+    let when="每年 1 劑不活化疫苗",pts=[];
+    if(p.age>=65)pts.push("優先高劑量或佐劑型；台灣公費高效疫苗優先給 65 歲以上長照機構住民");
+    else if(tx)pts.push("19–64 歲移植受者：高劑量或佐劑型為可接受選項（多需自費）");
+    if(tx&&p.txm<1)when="移植後約 1 個月起接種";
+    out.push({n:"流感",lv:"rec",when,pts,f:"pub",pay:"公費，第一階段 10 月 1 日起。腎臟疾病（N00–N05、N18–N19）屬高風險慢性病人，不限年齡；透析、移植另具重大傷病身分。帶健保卡即可。",src:"KDIGO 2012；CDC 2025；115 年度流感疫苗接種計畫"});
+  }
+  {
+    const risk=adv||dia||tx||p.immuno||p.nephrotic||p.dm;
+    let lv=p.age>=50||risk?"rec":"con";
+    if(p.pcv==="done")lv="no";
+    const pts=[];
+    if(p.age<50&&risk)pts.push("ACIP 將慢性腎衰竭、腎病症候群、移植列為免疫不全，19 歲起適用");
+    if(lv==="con")pts.push("KDIGO 2012 建議 eGFR <30、腎病症候群、糖尿病或免疫抑制者接種");
+    let f="self",pay;
+    if(p.age>=65){f="pub";pay="公費（65 歲以上），PCV20 或 PCV21 一劑。";}
+    else if(p.indig&&p.age>=55){f="pub";pay="公費（55–64 歲原住民）。";}
+    else if(tx){f="pub";pay="公費（19–64 歲器官移植者屬高風險）。";}
+    else pay="自費。19–64 歲公費高風險定義未明列 CKD 或透析，僅列「先天或後天免疫功能不全」，醫師可依病歷評估"+U+"。";
+    out.push({n:"肺炎鏈球菌",lv,when:pneumoPlan(p.pcv),pts,f,pay,src:"CDC 2025；MMWR 2025;74(1)；疾管署 2025、2026"});
+  }
+  {
+    let lv,when,pts=[];
+    if(ic){lv="rec";when="免疫不全：未完成初始系列者 3 劑 mRNA；之後每季 1 劑";pts.push("高風險者距前劑 ≥180 天可再打 1 劑，可跨廠牌（台灣 2026–27 計畫）");}
+    else{lv="rec";when="本季 1 劑（台灣 2026–27 為 Moderna XFG，11 月起另有 Novavax）";
+      pts.push("高風險者距前劑 ≥180 天可再打 1 劑","美國 CDC 2025–26 改為共同臨床決策；AAFP、IDSA 2026–27 仍建議接種");}
+    out.push({n:"COVID-19",lv,when,pts,f:"pub",pay:"公費，第一階段 10 月 1 日起（高風險對象、65 歲以上）。高風險定義是否同流感 ICD 清單"+U+"。",src:"台灣 2026–27 COVID-19 疫苗接種計畫；Immunize.org 2026"});
+  }
+  {
+    const hr=dia||tx||p.immuno||p.dm;
+    let lv="no",when="ACIP 目前未建議 50 歲以下接種",pts=[];
+    if(p.age>=75){lv="rec";when="1 劑（未接種過者）";}
+    else if(p.age>=50&&hr){lv="rec";when="1 劑（未接種過者）";pts.push(dia?"末期腎病／透析列為高風險":tx?"器官移植（中重度免疫不全）列為高風險":p.dm?"合併 CKD 的糖尿病列為高風險":"免疫抑制列為高風險");}
+    else if(p.age>=50){lv="con";when="CKD 未透析、無糖尿病：CDC 未明列，臨床判斷";}
+    if(lv!=="no")pts.push("單劑，不需每年追加；最佳時機夏末到初秋");
+    out.push({n:"RSV",lv,when,pts,f:"self",pay:"自費，未查到中央公費。",src:"CDC 2025（ACIP 2025 年 4 月）"});
+  }
+  {
+    let lv="no",when="50 歲以下、無免疫抑制者不在建議範圍",pts=[];
+    if(p.age>=50||ic||cand){lv="rec";when="2 劑，相隔 2–6 個月（免疫不全可縮短至 1–2 個月）";
+      if(cand)pts.push("宜在移植前完成 2 劑");if(tx)pts.push("可在抗病毒預防結束後補種");}
+    else if(dia){lv="con";when="19–49 歲透析是否算免疫不全，ACIP 未定義";}
+    out.push({n:"帶狀疱疹 RZV",lv,when,pts,f:"part",pay:"自費為主；無中央公費。部分縣市補助，例如屏東 2026 年 11 月起：50 歲以上、低收或中低收、具 CKD 等高風險者。",src:"CDC 2025；中央社 2026"});
+  }
+  out.push({n:"Tdap／Td",lv:"rec",when:"成年後未打過 Tdap 先打 1 劑，之後每 10 年 Td 或 Tdap",pts:cand?["移植前更新"]:[],f:"self",pay:"成人自費。",src:"CDC 2025"});
+  {
+    let lv="no",when="45 歲以上不建議";
+    if(p.age<=26){lv="rec";when="3 劑（0、1–2、6 個月）";}
+    else if(p.age<=45){lv="con";when="27–45 歲共同決策；免疫不全者接種則 3 劑";}
+    out.push({n:"HPV",lv,when,pts:cand&&p.age<=45?["移植受者子宮頸癌、肛門癌風險較高，宜移植前完成"]:[],f:"self",pay:"成人自費；公費僅限國中學生（女生自 2018 年、男生自 2025 年 9 月）。",src:"CDC 2025；聯合報 2025"});
+  }
+  {
+    let lv,when,pts=[];
+    if(tx){lv="av";when="移植後禁用 MMR、水痘、LAIV 等活性疫苗";}
+    else if(p.immuno){lv="av";when="免疫抑制治療期間禁用";pts.push("不活化疫苗宜在治療前完成；rituximab 後約 6 個月內反應差");}
+    else if(cand){lv="rec";when="血清陰性者移植前 ≥4 週完成 MMR、水痘各 2 劑";pts.push("先驗麻疹、VZV 抗體"+U);}
+    else{lv="con";when="無免疫證據者可接種 MMR、水痘";pts.push("CKD 與透析本身不是禁忌");}
+    out.push({n:"MMR、水痘（活性）",lv,when,pts,f:"self",pay:"成人自費。",src:"CDC 2025；KDIGO 2020；AST 2019"});
+  }
+  if(p.compl)out.push({n:"腦膜炎雙球菌",lv:"rec",when:"MenACWY 2 劑（相隔 ≥8 週）＋ MenB；首劑補體抑制劑前 ≥2 週完成",pts:["MenACWY 每 5 年追加"],f:"self",pay:"給付來源未查到"+U+"。",src:"CDC 2025"});
+  if(tx&&p.txm<3)out.forEach(o=>{if(o.lv==="rec"&&!["流感","MMR、水痘（活性）"].includes(o.n))o.when="移植後 3–6 個月再開始"+U+"。之後："+o.when;});
+  const order={rec:0,con:1,no:2,av:3};
+  return out.sort((a,b)=>order[a.lv]-order[b.lv]);
+}
+
+function read(){return{stage:$("stage").value,age:+$("age").value||19,txm:+$("txm").value||0,indig:$("indig").checked,dm:$("dm").checked,nephrotic:$("nephrotic").checked,immuno:$("immuno").checked,compl:$("compl").checked,pcv:$("pcv").value,hbv:$("hbv").value};}
+
+let last=[];
+function render(){
+  const p=read();
+  $("txm-wrap").hidden=p.stage!=="txrecip";
+  last=build(p);
+  const rec=last.filter(o=>o.lv==="rec");
+  const pub=rec.filter(o=>o.f==="pub").length;
+  $("sum").innerHTML=`<div class="r"><b>${rec.length}</b><span>項建議接種</span></div><div class="p"><b>${pub}</b><span>項可用公費</span></div><div><span>其餘 ${rec.length-pub} 項需自費或看縣市補助</span></div>`;
+  const rf=[p.indig&&"原住民",p.dm&&"糖尿病",p.nephrotic&&"腎病症候群",p.immuno&&"免疫抑制",p.compl&&"補體抑制劑"].filter(Boolean).join("、")||"無其他風險因子";
+  $("who").textContent=`${p.age} 歲・${stageName[p.stage]}${p.stage==="txrecip"?`（術後 ${p.txm} 個月）`:""}・${rf}`;
+  $("cards").innerHTML=last.map(o=>`<article class="card ${o.lv}"><header><h3>${o.n}</h3><div class="tags"><span class="tag">${L[o.lv]}</span><span class="fund f-${o.f}">${FL[o.f]}</span></div></header>`+
+    `<div class="when">${o.when}</div>`+(o.pts.length?`<ul>${o.pts.map(x=>`<li>${x}</li>`).join("")}</ul>`:"")+
+    `<div class="pay">${o.pay}</div><div class="src">出處：${o.src}</div></article>`).join("");
+}
+
+const F=[
+["疫苗","中央公費（CKD 相關對象）","CKD 病人如何符合","健保","自費／其他"],
+["流感","是，每年 10 月 1 日起","腎臟疾病 ICD N00–N05、N18–N19 屬高風險慢性病人；透析、移植有重大傷病註記","不給付疫苗","高效（高劑量）疫苗公費僅優先長照住民"],
+["COVID-19","是，2026 年 10 月 1 日起","高風險對象（定義待核對）；65 歲以上；高風險者 ≥180 天可再 1 劑","不給付疫苗","—"],
+["肺炎鏈球菌 PCV20／PCV21","65 歲以上；55–64 歲原住民；19–64 歲高風險","器官移植者符合；CKD、透析未明列，醫師可評估免疫不全","不給付疫苗","19–64 歲透析多需自費"],
+["B 型肝炎","否（公費限新生兒）","—","不給付疫苗；透析 HBsAg 年度檢驗列入品質獎勵","疾管署建議透析、移植、免疫不全者自費追加"],
+["帶狀疱疹 RZV","否","—","不給付","部分縣市補助（如屏東 50 歲以上低收入高風險者）"],
+["RSV","否","—","不給付","自費"],
+["Tdap、HPV、MMR、水痘","成人否（HPV 公費限國中生）","—","不給付","自費"]];
+$("ft").innerHTML=`<thead><tr>${F[0].map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>`+F.slice(1).map(r=>`<tr>${r.map((c,i)=>`<td data-l="${F[0][i]}">${c}</td>`).join("")}</tr>`).join("")+"</tbody>";
+
+const M=[
+["B 型肝炎","一般劑量；有進展風險者驗抗體","高劑量，透析前完成","高劑量／透析劑型；每年驗 anti-HBs","移植前完成並確認抗體","未免疫者可接種，反應差"],
+["流感","每年","每年","每年","每年","每年；移植後約 1 個月起"],
+["肺炎鏈球菌","≥50 歲；19–49 歲有其他風險","19 歲起","19 歲起","移植前完成","未完成者補"],
+["COVID-19","每季 1 劑","每季 1 劑","每季 1 劑，高風險","免疫不全初始系列","3 劑初始系列＋追加"],
+["RSV（單劑）","≥75 歲；50–74 歲合併糖尿病","同左","50 歲起","50 歲起","50 歲起"],
+["帶狀疱疹 RZV","≥50 歲","≥50 歲","≥50 歲","≥19 歲","≥19 歲"],
+["Tdap/Td","同一般成人","同一般成人","同一般成人","移植前更新","每 10 年"],
+["HPV","≤26 歲；27–45 歲共同決策","同左","同左","≤26 歲 3 劑","≤26 歲 3 劑"],
+["MMR、水痘","無免疫者可打","可打","可打","移植前 ≥4 週完成","禁用"]];
+const H=["疫苗","CKD 1–3","CKD 4–5","透析","移植候選人","移植後"];
+$("mt").innerHTML=`<thead><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>`+M.map(r=>`<tr>${r.map((c,i)=>`<td data-l="${H[i]}">${c}</td>`).join("")}</tr>`).join("")+"</tbody>";
+
+const def={stage:"dialysis",age:62,txm:8,indig:false,dm:true,nephrotic:false,immuno:false,compl:false,pcv:"none",hbv:"non"};
+function load(s){for(const k in s){const e=$(k);if(!e)continue;if(e.type==="checkbox")e.checked=s[k];else e.value=s[k];}}
+try{const s=JSON.parse(localStorage.getItem("ckdvax2")||"null");if(s)load(s);}catch(e){}
+$("f").addEventListener("input",()=>{render();try{localStorage.setItem("ckdvax2",JSON.stringify(read()));}catch(e){}});
+$("f").addEventListener("submit",e=>e.preventDefault());
+$("reset").addEventListener("click",()=>{load(def);render();try{localStorage.removeItem("ckdvax2");}catch(e){}});
+$("copy").addEventListener("click",async()=>{
+  const strip=s=>s.replace(/<[^>]+>/g,"");
+  const txt=$("who").textContent+"\n"+last.map(o=>`【${o.n}】${L[o.lv]}／${FL[o.f]}：${strip(o.when)}`+(o.pts.length?"\n  - "+o.pts.map(strip).join("\n  - "):"")+"\n  給付："+strip(o.pay)).join("\n");
+  try{await navigator.clipboard.writeText(txt);$("copied").textContent="已複製";}catch(e){$("copied").textContent="此瀏覽器不允許複製";}
+});
+render();
+}
+</script>
+</body>
+</html>
