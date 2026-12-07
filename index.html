@@ -97,6 +97,9 @@ input[type=date]{font:inherit;font-size:15px;padding:6px 8px;border:1px solid va
 .due .st{display:inline-block;font-size:13px;font-weight:700;color:#fff;background:var(--c,var(--soft));border-radius:4px;padding:1px 7px;margin-bottom:4px}
 .due small{display:block;font-size:13px;color:var(--soft);margin-top:2px}
 .s-over{--c:var(--rec)}.s-soon{--c:var(--con)}.s-plan{--c:var(--pub)}.s-done{--c:var(--no)}.s-none{--c:var(--soft)}
+.demos{display:grid;gap:6px}.demos button{text-align:left;min-height:40px;font-size:14px;line-height:1.35;padding:6px 10px}.demos button small{display:block;color:var(--soft);font-size:12.5px}.demos button[aria-pressed=true]{border-color:var(--rec);box-shadow:inset 3px 0 0 var(--rec)}
+.ctl .demos+.note+label{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.howto{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--pub);border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:15px}.howto h3{font-size:16px;margin-bottom:6px}.howto ol{margin:0;padding-left:22px}.howto li{margin:3px 0}.howto b{color:var(--pub)}
 .cdue{font-size:14px;font-weight:500;margin-top:6px;color:var(--c)}
 .tnote{font-size:14px;color:var(--soft);margin-top:12px;max-width:80ch}
 @media(max-width:900px){.trow{grid-template-columns:minmax(0,1fr)}}
@@ -115,6 +118,9 @@ input[type=date]{font:inherit;font-size:15px;padding:6px 8px;border:1px solid va
 
 <section class="band" id="tool"><div class="wrap tool">
 <form class="ctl" id="f" autocomplete="off">
+<span class="lab" style="margin-top:0">示範病例（虛構）</span>
+<div class="demos" id="demos"></div>
+<div class="note" id="demomsg" aria-live="polite"></div>
 <label for="stage">CKD 階段</label>
 <select id="stage">
 <option value="ckd13">CKD 1–3（未透析）</option>
@@ -154,10 +160,11 @@ input[type=date]{font:inherit;font-size:15px;padding:6px 8px;border:1px solid va
 <div class="note" id="copied" aria-live="polite"></div>
 </form>
 <div>
+<div class="howto" id="howto"></div>
 <div class="sum" id="sum"></div>
 <div class="who" id="who"></div>
 <div class="cards" id="cards"></div>
-<p class="note">範例病人：62 歲、糖尿病、血液透析。修改左側條件即更新；縣市補助以各縣市衛生局公告為準。</p>
+<p class="note">預設範例：62 歲、糖尿病、血液透析。左上方可載入虛構示範病例（含注射日期，以今天為基準），修改條件即更新；縣市補助以各縣市衛生局公告為準。</p>
 </div>
 </div></section>
 
@@ -501,7 +508,26 @@ function load(s){for(const k in s){const e=$(k);if(!e)continue;if(e.type==="chec
 try{const s=JSON.parse(localStorage.getItem("ckdvax2")||"null");if(s)load(s);}catch(e){}
 $("f").addEventListener("input",()=>{render();try{localStorage.setItem("ckdvax2",JSON.stringify(read()));}catch(e){}});
 $("f").addEventListener("submit",e=>e.preventDefault());
-$("reset").addEventListener("click",()=>{load(def);render();try{localStorage.removeItem("ckdvax2");}catch(e){}});
+/* 示範病例：全為虛構；注射日期以今天往前推算天數 */
+const DEMOS=[
+ {t:"A．72 歲 CKD 3b、糖尿病",d:"打過 PPSV23；流感上一季打的",f:{stage:"ckd13",age:72,txm:8,indig:false,dm:true,nephrotic:false,immuno:false,compl:false,pcv:"ppsv",hbv:"unk"},
+  k:{pcv:[-760],flu:[-330],covid:[-150],td:[-3100]},how:["<b>CKD 階段</b>選「CKD 1–3（未透析）」：3b 期仍屬此組。","<b>年齡</b>填 72；<b>風險因子</b>只勾「糖尿病」。","<b>肺炎鏈球菌接種史</b>選「只打過 PPSV23」：追蹤區會多一格「前一劑日期」，用來算 ≥1 年間隔。","<b>B 肝免疫狀態</b>不知道就選「未知／未檢驗」，建議卡會先提醒驗 HBsAg、anti-HBs、anti-HBc。","<b>注射日期追蹤</b>：流感填最近一次（上一季）日期，頁面判斷本季還沒打；Td 填最近一劑，系統自動加 10 年。"]},
+ {t:"B．58 歲血液透析，B 肝疫苗接種中",d:"高劑量第 3 劑已打；年度檢驗快到",f:{stage:"dialysis",age:58,txm:8,indig:false,dm:false,nephrotic:false,immuno:false,compl:false,pcv:"none",hbv:"non"},
+  k:{hbv:[-100,-70,-40],lab:[-350],flu:[-60],covid:[-190],rzv:[-50]},how:["<b>CKD 階段</b>選「透析（血液／腹膜）」，<b>年齡</b>填 58，未勾其他風險因子。","<b>B 肝免疫狀態</b>選「anti-HBs &lt;10，未接種」：建議卡改為高劑量 4 劑方案，追蹤區出現 4 個劑次格。","<b>注射日期追蹤</b>：B 肝依序填第 1–3 劑日期，第 4 劑留空，頁面算出第 4 劑日期；全部打完後再填「完成後 anti-HBs 檢驗日」。","透析病人多一列 <b>HBsAg／anti-HBs 年度檢驗</b>：填最近檢驗日，自動加 1 年。","COVID-19 填最近一劑，超過 180 天就顯示到期；RZV 只填第 1 劑，算出第 2 劑時間。"]},
+ {t:"C．45 歲腹膜透析，等候腎移植",d:"MMR 第 1 劑已打；打過 PCV13",f:{stage:"txcand",age:45,txm:8,indig:false,dm:false,nephrotic:false,immuno:false,compl:false,pcv:"pcv13",hbv:"resp"},
+  k:{pcv:[-420],mmr:[-35],lab:[-200],flu:[-45],td:[-1500]},how:["<b>CKD 階段</b>選「腎移植候選人（透析中）」：腹膜透析等候移植也選這項。","<b>B 肝免疫狀態</b>選「已接種，anti-HBs ≥10」：不再列 B 肝疫苗，只留年度檢驗。","<b>肺炎鏈球菌</b>選「只打過 PCV13」，在追蹤區填 PCV13 日期，算出可打 PCV20／PCV21 的日期。","<b>活性疫苗</b>：移植前要完成，MMR 填第 1 劑，頁面算出第 2 劑（≥4 週）；水痘若未打就留空，會顯示「尚無紀錄」。","沒打過的疫苗一律留空，不要填預定日期；預定日期由頁面計算。"]},
+ {t:"D．35 歲腎移植後 14 個月，用補體抑制劑",d:"B 肝兩套無反應；MenACWY 第 1 劑已打",f:{stage:"txrecip",age:35,txm:14,indig:false,dm:false,nephrotic:false,immuno:false,compl:true,pcv:"done",hbv:"nonresp"},
+  k:{men:[-70],flu:[-30],covid:[-100],rzv:[-75,-20],td:[-2000]},how:["<b>CKD 階段</b>選「腎移植後」，會多出<b>移植後月數</b>欄，填 14。","勾「<b>使用補體抑制劑</b>」：多出腦膜炎雙球菌建議卡與 MenACWY 追蹤列。","<b>肺炎鏈球菌</b>選「已打過 PCV20 或 PCV21」，<b>B 肝</b>選「已完成兩套仍無反應」：這兩項不再列入追蹤。","<b>注射日期追蹤</b>：MenACWY 填第 1 劑，算出第 2 劑（≥8 週）；RZV 兩劑都填，顯示已完成。","移植後禁用活性疫苗，所以 MMR、水痘不會出現在追蹤區。"]}];
+const HOW0=`<h3>怎麼填（3 步）</h3><ol><li>先點左上方任一個<b>示範病例</b>，看欄位怎麼選、結果長什麼樣子。</li><li>再按「重設範例」，依你的病人選 <b>CKD 階段、年齡、風險因子、肺炎鏈球菌接種史、B 肝免疫狀態</b>，右側建議卡即時更新。</li><li>到下方<b>注射日期追蹤</b>，只填「已經打過」的日期（沒打過就留空），頁面會算出下一劑與到期提醒。</li></ol>`;
+function showHow(x){$("howto").innerHTML=x?`<h3>示範病例 ${x.t}：這樣填</h3><ol>${x.how.map(h=>`<li>${h}</li>`).join("")}</ol>`:HOW0;}
+showHow(null);
+$("demos").innerHTML=DEMOS.map((x,i)=>`<button type="button" data-demo="${i}" aria-pressed="false">${x.t}<small>${x.d}</small></button>`).join("");
+$("demos").addEventListener("click",e=>{const b=e.target.closest("button[data-demo]");if(!b)return;const x=DEMOS[+b.dataset.demo];
+  load(x.f);T={};for(const id in x.k)T[id]=x.k[id].map(n=>fmt(addD(today(),n)));saveT();
+  try{localStorage.setItem("ckdvax2",JSON.stringify(read()));}catch(e){}
+  document.querySelectorAll("#demos button").forEach(y=>y.setAttribute("aria-pressed",y===b));render();showHow(x);
+  $("demomsg").textContent=`已載入示範病例 ${x.t.slice(0,1)}（虛構），注射紀錄已換成範例日期，見下方「注射日期追蹤」`;});
+$("reset").addEventListener("click",()=>{showHow(null);document.querySelectorAll("#demos button").forEach(y=>y.setAttribute("aria-pressed","false"));$("demomsg").textContent="";load(def);render();try{localStorage.removeItem("ckdvax2");}catch(e){}});
 $("copy").addEventListener("click",async()=>{
   const strip=s=>s.replace(/<[^>]+>/g,"");
   const txt=$("who").textContent+"\n"+last.map(o=>`【${o.n}】${L[o.lv]}／${FL[o.f]}：${strip(o.when)}`+(o.pts.length?"\n  - "+o.pts.map(strip).join("\n  - "):"")+(o.due?"\n  追蹤："+o.due.txt:"")+"\n  給付："+strip(o.pay)).join("\n");
